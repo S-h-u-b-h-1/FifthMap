@@ -1,0 +1,175 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fifth Map • Draft lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e151d;color:#f4f7fa;font:15px/1.5 system-ui,sans-serif;--mint:#77e6c2;--away:#ffad78;--rule:#334352;--low:#a7b8c8}
+main{max-width:1220px;margin:auto;padding:22px 4vw 60px}header,.line,.tools,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer,.line{justify-content:space-between}header,footer{padding:14px 0;border-bottom:1px solid var(--rule)}strong.logo{font-size:22px;letter-spacing:-.7px}.logo i{color:var(--mint);font-style:normal;letter-spacing:-2px;margin-right:10px}h1,h2,p{margin:0}h1{font-size:clamp(30px,4vw,50px);letter-spacing:-1.7px;line-height:1.12;margin:12px 0}h2{font-size:20px;letter-spacing:-.5px}p,small,footer,summary{color:var(--low)}small{font-size:13px}button,input,select,.file,textarea{font:inherit;border:1px solid #425363;border-radius:6px;background:#18232f;color:inherit;padding:8px 12px;cursor:pointer}button:hover,.file:hover,summary:hover{border-color:var(--mint);color:white}button:disabled{opacity:.48;cursor:default}.go,.go:hover{background:var(--mint);color:#0c3028;border-color:var(--mint);font-weight:bold}.tag,th{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--low)}.mint{color:var(--mint)}.away,#error{color:var(--away)}.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;padding:30px 0;align-items:center}.hero p{max-width:56ch}.tools{border-block:1px solid var(--rule);padding:13px 0}.tools label{font-size:14px}.tools select{margin-left:5px}.board{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin:25px 0}.panel{min-width:0}.meter{background:#334352;height:10px;margin-top:6px;border-radius:2px;overflow:hidden}.meter i{display:block;height:100%;background:var(--mint)}.meter i.rival{background:var(--away)}.stat{padding:9px 0}.stat b{font:600 23px ui-monospace,monospace;font-variant-numeric:tabular-nums}.stat small{font-size:14px}.tablewrap{max-height:410px;overflow:auto;margin:12px 0}table{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%;text-align:right}th,td{padding:10px 8px;border-bottom:1px solid #283848}th{position:sticky;top:0;background:#16212b;z-index:1}th:first-child,td:first-child{text-align:left}tr.active{background:#193735}tr.active td:first-child{box-shadow:inset 3px 0 var(--mint)}tbody tr{cursor:pointer}tbody tr:hover{background:#233344}td button{border:0;background:none;padding:0;text-align:left;overflow-wrap:anywhere}#evidence{margin:15px 0}.lane{display:grid;grid-template-columns:70px auto;gap:6px;padding:13px 0;border-bottom:1px solid #283848}.lane b{font-size:13px;padding-top:4px}.pick{display:inline-block;margin:2px;background:#21303e;border:1px solid transparent;padding:3px 7px;border-radius:4px;font-size:13px}.pick em{font:12px monospace;color:var(--low)}.cut{color:var(--away);text-decoration:line-through;border-color:#ad6c47}.dim{color:#93a4b5;text-decoration:line-through;background:none}details{margin:14px 0;padding:14px;background:#151f29}summary{cursor:pointer}details p{margin:12px 0}textarea{display:block;width:100%;height:200px;font:14px/1.6 monospace;cursor:text;margin:10px 0}#locked{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}#locked button{font-size:13px;padding:4px 8px}.file input{width:1px;height:1px;position:absolute;opacity:0}.file:focus-within{outline:2px solid white}#error{margin:4px 0}#note{margin:12px 0}.tab{border:0;border-radius:0;border-bottom:2px solid transparent;background:none;padding:6px 9px}.tab[aria-pressed=true]{border-color:var(--mint)}a{color:var(--mint)}
+@media(max-width:850px){.hero,.board{grid-template-columns:1fr;gap:16px}main{padding:12px 4vw}th,td{padding:9px 4px;font-size:13px}th{font-size:10px}.hero{padding:22px 0}header{gap:8px}.tools{gap:6px}button{font-size:14px}.tag{letter-spacing:.7px}}
+@media print{body{background:white;color:black;--mint:#066454;--away:#82380a;--low:#333}.tools,button.go,details,header .line,footer{display:none}.tablewrap{max-height:none}tr,th,.pick,.tab{background:white!important;color:black}.board{display:block}}
+</style></head>
+<body><main>
+<header><strong class="logo"><i>/////</i>Fifth Map</strong><span class="tag" id="source">Synthetic demo · 40 role records</span><div class="line"><label class="file">Import CSV<input type="file" id="file" accept=".csv,text/csv"></label><button id="reset">Reset demo</button></div></header>
+<p id="error" role="alert"></p>
+<section class="hero" aria-live="polite"><div><div class="tag mint" id="kicker"></div><h1 id="decision"></h1><p id="reason"></p></div><div id="meters"></div></section>
+<div class="tools"><label>Minimum games <select id="min"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label><button id="demo">Load game 2 example</button><button id="clear">Clear exclusions</button><button id="undo">Undo</button><button id="save">Export coach brief</button></div>
+<div id="locked"></div>
+<div class="board"><section class="panel"><div class="line"><h2>Ban comparison</h2><span class="tag">Select a row to preview</span></div>
+<div class="tablewrap"><table><thead><tr><th>Pick</th><th>Away loss</th><th>Home loss</th><th>Net (pp)</th></tr></thead><tbody id="rows"></tbody></table></div><small>Net = opponent loss minus your loss, in percentage points. A positive value favors Home.</small></section>
+<section class="panel"><div class="line"><h2>Role coverage</h2><div><button class="tab" id="away">Away</button><button class="tab" id="home">Home</button></div></div><div id="evidence"></div><small>Numbers show games recorded per role. Orange marks the proposed ban. Grey marks previous exclusions.</small><p id="note"></p><button id="commit" class="go">Exclude pick</button></section></div>
+<section style="margin:20px 0;padding:20px;border:1px solid #485768;border-radius:10px"><div class="line"><h2>Can both lineups play at once?</h2><span class="tag mint">Ten distinct picks</span></div><p id="pairs" aria-live="polite" style="line-height:1.55"></p><p id="clash"></p></section>
+<section id="stress"  aria-live="polite" style="padding:18px;background:#17242f;border-radius:8px"></section><details id="edit"><summary>Set prior picks and bans or edit the team pools</summary>
+<p>For Fearless preparation enter every pick used by either side in earlier games, plus current bans. Past bans expire between games. Separate names with commas.</p>
+<textarea style="height:75px" id="prior" aria-label="Excluded picks"></textarea>
+<p>Use one row per team, role and pick. Teams are Home and Away. Roles are Top, Jungle, Mid, Bot and Support. Use whole game counts, a consistent case and at most 16 distinct picks per role. No quoted fields.</p>
+<textarea id="csv" aria-label="Pool CSV" spellcheck="false"></textarea><div class="line"><button id="apply">Apply edits</button><button id="download">Download current CSV</button></div><p role="alert" id="editError"></p></details>
+<details><summary>How to read a lineup count</summary><p>A lineup assigns one distinct pick to each of five roles. Each pick must meet your minimum recorded games in that role. A pick that can play two roles still fills only one slot. The ranking compares each side separately. The ten-role check then excludes any combination that uses a pick twice across the two teams.</p><p>This is a pre-match planning tool. Two sides may rely on the same pick. Counts measure flexibility within the uploaded pools. They do not measure win probability, quality of team composition or actual availability outside the sample. A zero means the sample cannot supply a full lineup. Lower the threshold or expand the pool before acting.</p></details>
+<footer>Fifth Map · Offline scouting prototype <span>All calculations stay on this device.</span></footer></main>
+<script>
+'use strict';
+const roles=['Top','Jungle','Mid','Bot','Support'];
+const sides=['Home','Away'];
+function parsePool(source){
+ const lines=source.trim().split(/\r?\n/);
+ if(lines.shift().trim()!=='team,role,pick,games')throw Error('Expected header team,role,pick,games');
+ const seen=new Set(), names=new Set(), pools=sides.map(()=>roles.map(()=>[]));
+ for(let [i,line] of lines.entries()){
+  let [s,r,p,g,...more]=line.split(',').map(v=>v.trim()),a=sides.indexOf(s),b=roles.indexOf(r);
+  if(a<0||b<0||!p||!/^\p{L}[\p{L}\p{N} .’'&-]{0,27}$/u.test(p)||!/^([1-9]\d{0,4})$/.test(g)||more.length)throw Error('Invalid row '+(i+2)+' • check the CSV format');
+  let key=[a,b,p.toLowerCase()].join(':');
+  if(seen.has(key))throw Error('Duplicate team, role and pick on row '+(i+2));
+  seen.add(key);names.add(p);
+  if(pools[a][b].length>=16)throw Error('Keep up to 16 picks per role.');
+  pools[a][b].push({p,g:+g});
+ }
+ if(pools.some(team=>team.some(row=>!row.length)))throw Error('Include all five roles on each team.');
+ if(new Set([...names].map(x=>x.toLowerCase())).size!==names.size)throw Error('Use consistent capitalization for picks.');
+ return pools;
+}
+// Process each unique pick once. A state is the subset of roles already assigned.
+// Skip or assign the pick to one role. Thus a flex pick can never fill two slots.
+function count(team,unavailable=new Set(),min=1){
+ let options=new Map();
+ team.forEach((row,i)=>row.forEach(({p,g})=>{
+   if(!unavailable.has(p)&&g>=min)options.set(p,(options.get(p)||0)|(1<<i));
+ }));
+ const size=1<<team.length;
+ let dp=Array(size).fill(0);dp[0]=1;
+ for(let mask of options.values()){
+  for(let prev=size-2;prev>=0;prev--)if(dp[prev]){
+   for(let m=mask&~prev;m;m&=m-1)dp[prev|(m&-m)]+=dp[prev];
+  }
+ }
+ return dp[size-1];
+}
+function analyze(pools,out,min){
+ const base=pools.map(team=>count(team,out,min));
+ const candidates=[...new Set(pools.flat(2).filter(o=>o.g>=min&&!out.has(o.p)).map(o=>o.p))];
+ const rows=candidates.map(p=>{
+  let left=pools.map(team=>count(team,new Set([...out,p]),min));
+  let lost=left.map((n,i)=>base[i]?100*(base[i]-n)/base[i]:0);
+  return {p,left,lost,edge:lost[1]-lost[0]};
+ }).sort((a,b)=>b.edge-a.edge||b.lost[1]-a.lost[1]||a.p.localeCompare(b.p));
+ return {base,rows,best:base.every(Boolean)?rows.find(r=>r.edge>0&&r.left[0]>0):undefined};
+}
+if(typeof module!=='undefined')module.exports={parsePool,count,analyze,roles,sides};
+
+// Hold the ban constant across thresholds. Count only complete assignments
+// and identify the rare picks that make a previously empty pool feasible.
+function sensitivity(pools,out,pick,min){
+ const inspect=(team,level)=>count(team,new Set([...out,pick]),level);
+ const rows=Array.from({length:Math.max(3,min)},(_,i)=>({
+  level:i+1,home:inspect(pools[0],i+1),away:inspect(pools[1],i+1)
+ }));
+ const team=pools[1], candidates=team.flatMap((row,i)=>row
+   .filter(x=>x.g<min&&x.p!==pick&&!out.has(x.p))
+   .map(x=>({...x,role:roles[i],essential:count(team,new Set([...out,pick,x.p]),1)===0})));
+ // A role-specific entry is decisive only if deleting that one entry removes all options.
+ const hinges=candidates.filter(x=>x.essential&&rows[0].away>0&&
+   inspect(team.map((r,i)=>roles[i]===x.role?r.filter(v=>v.p!==x.p):r),1)===0);
+ return {rows,hinges};
+}
+if(typeof module!=='undefined')module.exports.sensitivity=sensitivity;
+
+// Both sides draw from one set. A pick consumed in any role cannot appear again.
+// The maximum of 16^10 complete assignments fits exactly in a JS Number.
+function joint(pools,out,min,ban){
+ const excluded=new Set(out);if(ban)excluded.add(ban);
+ const [home,away]=pools.map(team=>count(team,excluded,min));
+ const pairs=count(pools.flat(),excluded,min);
+ const product=home*away;
+ const collision=product-pairs;
+ const slots=pools.flat().map(r=>new Set(r.filter(v=>v.g>=min&&!excluded.has(v.p)).map(v=>v.p)));
+ let bottleneck=null;
+ if(pairs===0){
+  // Smallest Hall obstruction. It gives a direct, local explanation of zero.
+  for(let mask=1;mask<1024;mask++){
+   let labels=[],candidates=new Set();
+   for(let j=0;j<10;j++)if(mask&(1<<j)){
+    labels.push(sides[+(j>=5)]+' '+roles[j%5]);
+    for(const p of slots[j])candidates.add(p);
+   }
+   if(candidates.size<labels.length&&(!bottleneck||bottleneck.labels.length>labels.length))
+    bottleneck={labels,picks:[...candidates]};
+   if(bottleneck?.labels.length===1)break;
+  }
+ }
+ return {home,away,pairs,collision,product,bottleneck};
+}
+if(typeof module!=='undefined')module.exports.joint=joint;
+
+const sample="team,role,pick,games\nHome,Top,Granite,8\nHome,Top,Thorn,5\nHome,Top,Reef,4\nHome,Top,Ashwood,2\nHome,Jungle,Glint,8\nHome,Jungle,Granite,6\nHome,Jungle,Sable,4\nHome,Jungle,Nettle,2\nHome,Mid,Nova,9\nHome,Mid,Thorn,5\nHome,Mid,Sable,3\nHome,Mid,Fable,1\nHome,Bot,Arrow,8\nHome,Bot,Flint,7\nHome,Bot,Ember,4\nHome,Bot,Cinder,3\nHome,Support,Reef,7\nHome,Support,Harbor,6\nHome,Support,Anchor,4\nHome,Support,Wisp,2\nAway,Top,Granite,9\nAway,Top,Basalt,7\nAway,Top,Frost,4\nAway,Top,Briar,2\nAway,Jungle,Vale,8\nAway,Jungle,Glint,6\nAway,Jungle,Tide,4\nAway,Jungle,Shale,1\nAway,Mid,Ember,9\nAway,Mid,Vale,5\nAway,Mid,Quartz,3\nAway,Mid,Tide,2\nAway,Bot,Ember,9\nAway,Bot,Arrow,8\nAway,Bot,Cinder,5\nAway,Bot,Quartz,2\nAway,Support,Frost,8\nAway,Support,Basalt,5\nAway,Support,Harbor,4\nAway,Support,Wisp,2\n";
+const $=id=>document.getElementById(id), pct=n=>n.toFixed(1)+'%', fmt=n=>n.toLocaleString('en-US');
+let pool,source,out,selected,side=1,history=[],model,preview,info;
+const priorDemo='Granite,Glint,Arrow,Harbor,Thorn,Briar,Tide,Fable,Flint,Anchor';
+function load(csv,prior='',label='Custom pool'){
+ let next=parsePool(csv), exclusions=new Set(prior.split(',').map(x=>x.trim()).filter(Boolean));
+ for(let name of exclusions)if(!next.flat(2).some(a=>a.p===name))throw Error('Unknown excluded pick: '+name);
+ pool=next;source=csv.trim();out=exclusions;history=[];selected=null;side=1;
+ $('source').textContent=label+' · '+next.flat(2).length+' role records';
+ $('csv').value=source;$('error').textContent='';$('editError').textContent='';render();
+}
+function rerank(){let min=+$('min').value;model=analyze(pool,out,min);preview=model.rows.find(r=>r.p===selected)||model.best||model.rows[0];selected=preview?.p||null}
+function render(){
+ rerank();let ok=model.base.every(Boolean),r=preview,top=model.best?.p===selected;
+ $('kicker').textContent=!ok?'Evidence gap':top?(model.rows.filter(x=>Math.abs(x.edge-r.edge)<1e-8).length>1?'Tied for highest net reduction':'Highest net reduction'):model.best?'What if · compare':'No positive edge';
+ $('decision').textContent=r?(top?'Ban ':'Test ')+r.p:'No picks left';
+ $('reason').textContent=info=!ok?'At least one side has no full lineup in this sample. Lower the threshold or clear exclusions.':r?'Removing '+r.p+' cuts '+pct(r.lost[1])+' of Away lineups and '+pct(r.lost[0])+' of Home lineups. '+(r.left[0]?'':'Home would lose every lineup. ')+(!r.left[1]?'No complete Away lineup remains in this sample. Try a lower minimum to check for rare alternatives. ':top?'Check the affected roles before locking it in.':'Compare the net loss against other candidates.'):'Clear exclusions to restart.';
+ $('meters').innerHTML=[1,0].map(i=>{let n=model.base[i],left=r?r.left[i]:n;return '<div class="stat"><div class="line"><span class="tag '+(i?'away':'mint')+'">'+sides[i]+' lineups</span><b><small>'+fmt(n)+'</small> → '+fmt(left)+'</b></div><div class="meter"><i class="'+(i?'rival':'')+'" style="width:'+(n?100*left/n:0)+'%"></i></div></div>'}).join('');
+ $('rows').innerHTML=model.rows.map(a=>'<tr class="'+(selected===a.p?'active':'')+'"><td><button aria-pressed="'+(a.p===selected)+'">'+a.p+'</button></td><td class="away">'+(model.base[1]?pct(a.lost[1]):'—')+'</td><td class="mint">'+(model.base[0]?pct(a.lost[0]):'—')+'</td><td>'+(ok?(a.edge>0?'+':'')+a.edge.toFixed(1):'—')+'</td></tr>').join('');
+ $('prior').value=[...out].join(', ');$('locked').innerHTML=[...out].map(x=>'<button title="Restore pick">'+x+' ×</button>').join('');
+ $('undo').disabled=!history.length;$('clear').disabled=!out.size;$('demo').disabled=source!==sample.trim();
+ $('commit').disabled=!r;$('commit').textContent=r?'Exclude '+r.p+' and recalculate':'No candidates';
+ coverage();stressTest();
+ const j=joint(pool,out,+$('min').value,selected),base=joint(pool,out,+$('min').value,null);
+ $('pairs').textContent='Legal pairs before and after this preview · '+fmt(base.pairs)+' → '+fmt(j.pairs)+'. Of '+fmt(j.product)+' combinations counted separately, '+fmt(j.collision)+' reuse a pick across sides.';
+ $('clash').textContent=j.bottleneck?'Check '+j.bottleneck.labels.join(' + ')+'. Available picks for those roles together · '+(j.bottleneck.picks.join(', ')||'none')+'. Review more games before drawing a conclusion.':'Each side can field a distinct five. Compare the sample thresholds below before committing.';
+ if(j.bottleneck&&j.home&&j.away){$('decision').textContent='Review '+(selected||'pools');$('kicker').textContent='Cross-team conflict'}
+
+
+}
+function stressTest(){
+ if(!selected){$('stress').textContent='No ban selected.';return}
+ const f=sensitivity(pool,out,selected,+$('min').value);
+ $('stress').innerHTML='<div class="line"><h2>Does the ban survive a wider sample?</h2><span class="tag mint">Holding '+selected+' fixed</span></div><table><thead><tr><th>Min. games</th><th>Home left</th><th>Away left</th></tr></thead><tbody>'+f.rows.map(a=>'<tr class="'+(a.level===+$('min').value?'active':'')+'"><td>'+a.level+'</td><td>'+a.home+'</td><td>'+a.away+'</td></tr>').join('')+'</tbody></table><p style="margin-top:12px">'+(f.hinges.length?'Review '+f.hinges.map(a=>a.p+' in '+a.role+' ('+a.g+' game'+(a.g===1?'':'s')+')').join(', ')+'. Removing any one of these role records eliminates all remaining Away lineups at the one-game minimum.':'No single below-threshold role record is essential to every remaining Away lineup at minimum one.')+'</p>';
+}
+function coverage(){
+ $('home').setAttribute('aria-pressed',String(!side));$('away').setAttribute('aria-pressed',String(!!side));
+ let visible=pool[side].map(row=>row.filter(x=>x.g>=+$('min').value));
+ $('evidence').innerHTML=visible.map((row,i)=>'<div class="lane"><b>'+roles[i]+'</b><div>'+ (row.map(({p,g})=>'<span class="pick '+(out.has(p)?'dim':p===selected?'cut':'')+'">'+p+' <em>'+g+'</em></span>').join('')||'—')+'</div></div>').join('');
+ $('note').textContent=visible.map((row,i)=>[roles[i],row.filter(o=>!out.has(o.p)&&o.p!==selected).length]).filter(a=>a[1]<2).map(([n,k])=>n+' has '+k+' remaining.').join(' ')||'Every role retains at least two options in this preview.';
+}
+function change(next){history.push(out);out=next;selected=null;render()}
+$('rows').onclick=e=>{let t=e.target.closest('tr');if(t){selected=t.querySelector('button').textContent;render();let active=$('rows').querySelector?.('.active button');active?.focus({preventScroll:true})}};
+$('locked').onclick=e=>{if(e.target.tagName==='BUTTON')change(new Set([...out].filter(p=>p!==e.target.textContent.slice(0,-2))))};
+$('away').onclick=()=>{side=1;coverage()};$('home').onclick=()=>{side=0;coverage()};
+$('min').onchange=()=>{selected=null;render()};$('undo').onclick=()=>{if(history.length){out=history.pop();selected=null;render()}};
+$('clear').onclick=()=>change(new Set());$('commit').onclick=()=>{if(selected)change(new Set([...out,selected]))};
+$('demo').onclick=()=>change(new Set(priorDemo.split(',')));
+$('reset').onclick=()=>{$('min').value='2';load(sample,'','Synthetic demo')};
+$('apply').onclick=()=>{try{load($('csv').value,$('prior').value,'Edited pool');$('edit').open=false}catch(e){$('editError').textContent=e.message}};
+$('file').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('CSV exceeds 100 KB.');load(await f.text(),'','Imported CSV')}catch(err){$('error').textContent=err.message}finally{e.target.value=''}};
+function download(name,v){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([v],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('download').onclick=()=>download('pools.csv',source);
+function brief(){return ['FIFTH MAP • '+$('source').textContent,'Minimum games: '+$('min').value,'Excluded: '+([...out].join(', ')||'none'),$('kicker').textContent+' • '+$('decision').textContent, info,selected?'Fixed ban, min games / home / away: '+sensitivity(pool,out,selected,+$('min').value).rows.map(x=>[x.level,x.home,x.away].join('/')).join(', '):'',...sides.map((s,i)=>s+' lineups: '+model.base[i]+' → '+(preview?.left[i]??model.base[i])),...pool.map((team,i)=>sides[i]+' after preview\n'+team.map((row,k)=>roles[k]+': '+(row.filter(x=>x.g>=+$('min').value&&!out.has(x.p)&&x.p!==selected).map(x=>x.p+' ('+x.g+')').join(', ')||'none')).join('\n')),$('pairs').textContent,$('clash').textContent,'No win probability inferred.'].join('\n')}
+$('save').onclick=()=>download('coach-brief.txt',brief());
+$('reset').onclick();
+</script></body></html>
