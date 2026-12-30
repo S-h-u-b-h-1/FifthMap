@@ -40,3 +40,5 @@ Edit engine.js for the solver and page.in for the interface. The build embeds th
 - Make and verify a real contribution using a JetBrains tool. One candidate is adding a role-specific substitution report in WebStorm, then stepping through the tests with its debugger. Record the actual workflow and results.
 - Test with a coach and a rights-cleared dataset. Review the organizer's current rules at https://cloud9.devpost.com/rules.
 - Record a public YouTube demo under three minutes. The project uses the MIT license. JetBrains development evidence remains outstanding.
+
+The record audit removes one role observation at a time, holding the ban fixed. Unlike deleting an entire champion from the pool, this preserves evidence for its other roles. Review the top three consequential records and export them with the coach brief. These are sensitivity counts, not match outcomes or probabilities. The randomized tests compare each observed count to exhaustive enumeration. Actual event-required JetBrains use and the live demo remain unverified.

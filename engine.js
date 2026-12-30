@@ -89,3 +89,17 @@ function joint(pools,out,min,ban){
  return {home,away,pairs,collision,product,bottleneck};
 }
 if(typeof module!=='undefined')module.exports.joint=joint;
+
+// Leave one role-specific observation out. A flex pick's other role records
+// remain available. The drop measures sensitivity, not a win probability.
+function recordAudit(team,out,min,pick){
+ const excluded=new Set(out);if(pick)excluded.add(pick);
+ const baseline=count(team,excluded,min);
+ if(!baseline)return {baseline,rows:[]};
+ const rows=team.flatMap((records,i)=>records.filter(x=>x.g>=min&&!excluded.has(x.p)).map(x=>{
+  const after=count(team.map((r,j)=>i===j?r.filter(v=>v.p!==x.p):r),excluded,min);
+  return {role:roles[i],p:x.p,g:x.g,after,loss:baseline-after};
+ })).sort((a,b)=>b.loss-a.loss||a.g-b.g||a.role.localeCompare(b.role)||a.p.localeCompare(b.p));
+ return {baseline,rows};
+}
+if(typeof module!=='undefined')module.exports.recordAudit=recordAudit;

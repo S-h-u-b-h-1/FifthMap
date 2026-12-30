@@ -116,6 +116,20 @@ function joint(pools,out,min,ban){
 }
 if(typeof module!=='undefined')module.exports.joint=joint;
 
+// Leave one role-specific observation out. A flex pick's other role records
+// remain available. The drop measures sensitivity, not a win probability.
+function recordAudit(team,out,min,pick){
+ const excluded=new Set(out);if(pick)excluded.add(pick);
+ const baseline=count(team,excluded,min);
+ if(!baseline)return {baseline,rows:[]};
+ const rows=team.flatMap((records,i)=>records.filter(x=>x.g>=min&&!excluded.has(x.p)).map(x=>{
+  const after=count(team.map((r,j)=>i===j?r.filter(v=>v.p!==x.p):r),excluded,min);
+  return {role:roles[i],p:x.p,g:x.g,after,loss:baseline-after};
+ })).sort((a,b)=>b.loss-a.loss||a.g-b.g||a.role.localeCompare(b.role)||a.p.localeCompare(b.p));
+ return {baseline,rows};
+}
+if(typeof module!=='undefined')module.exports.recordAudit=recordAudit;
+
 const sample="team,role,pick,games\nHome,Top,Granite,8\nHome,Top,Thorn,5\nHome,Top,Reef,4\nHome,Top,Ashwood,2\nHome,Jungle,Glint,8\nHome,Jungle,Granite,6\nHome,Jungle,Sable,4\nHome,Jungle,Nettle,2\nHome,Mid,Nova,9\nHome,Mid,Thorn,5\nHome,Mid,Sable,3\nHome,Mid,Fable,1\nHome,Bot,Arrow,8\nHome,Bot,Flint,7\nHome,Bot,Ember,4\nHome,Bot,Cinder,3\nHome,Support,Reef,7\nHome,Support,Harbor,6\nHome,Support,Anchor,4\nHome,Support,Wisp,2\nAway,Top,Granite,9\nAway,Top,Basalt,7\nAway,Top,Frost,4\nAway,Top,Briar,2\nAway,Jungle,Vale,8\nAway,Jungle,Glint,6\nAway,Jungle,Tide,4\nAway,Jungle,Shale,1\nAway,Mid,Ember,9\nAway,Mid,Vale,5\nAway,Mid,Quartz,3\nAway,Mid,Tide,2\nAway,Bot,Ember,9\nAway,Bot,Arrow,8\nAway,Bot,Cinder,5\nAway,Bot,Quartz,2\nAway,Support,Frost,8\nAway,Support,Basalt,5\nAway,Support,Harbor,4\nAway,Support,Wisp,2\n";
 const $=id=>document.getElementById(id), pct=n=>n.toFixed(1)+'%', fmt=n=>n.toLocaleString('en-US');
 let pool,source,out,selected,side=1,history=[],model,preview,info;
@@ -149,7 +163,8 @@ function render(){
 function stressTest(){
  if(!selected){$('stress').textContent='No ban selected.';return}
  const f=sensitivity(pool,out,selected,+$('min').value);
- $('stress').innerHTML='<div class="line"><h2>Does the ban survive a wider sample?</h2><span class="tag mint">Holding '+selected+' fixed</span></div><table><thead><tr><th>Min. games</th><th>Home left</th><th>Away left</th></tr></thead><tbody>'+f.rows.map(a=>'<tr class="'+(a.level===+$('min').value?'active':'')+'"><td>'+a.level+'</td><td>'+a.home+'</td><td>'+a.away+'</td></tr>').join('')+'</tbody></table><p style="margin-top:12px">'+(f.hinges.length?'Review '+f.hinges.map(a=>a.p+' in '+a.role+' ('+a.g+' game'+(a.g===1?'':'s')+')').join(', ')+'. Removing any one of these role records eliminates all remaining Away lineups at the one-game minimum.':'No single below-threshold role record is essential to every remaining Away lineup at minimum one.')+'</p>';
+ const audit=recordAudit(pool[1],out,1,selected);
+ $('stress').innerHTML='<div class="line"><h2>Does the ban survive a wider sample?</h2><span class="tag mint">Holding '+selected+' fixed</span></div><table><thead><tr><th>Min. games</th><th>Home left</th><th>Away left</th></tr></thead><tbody>'+f.rows.map(a=>'<tr class="'+(a.level===+$('min').value?'active':'')+'"><td>'+a.level+'</td><td>'+a.home+'</td><td>'+a.away+'</td></tr>').join('')+'</tbody></table><p style="margin-top:12px">'+(f.hinges.length?'Review '+f.hinges.map(a=>a.p+' in '+a.role+' ('+a.g+' game'+(a.g===1?'':'s')+')').join(', ')+'. Removing any one of these role records eliminates all remaining Away lineups at the one-game minimum.':'No single below-threshold role record is essential to every remaining Away lineup at minimum one.')+'</p>'+ (audit.rows.length?'<h3>Most consequential Away records at minimum one</h3><p>'+audit.rows.slice(0,3).map(a=>a.role+' · '+a.p+' ('+a.g+' games): '+a.loss+' of '+audit.baseline+' lineups depend on this record').join('<br>')+'</p>':'');
 }
 function coverage(){
  $('home').setAttribute('aria-pressed',String(!side));$('away').setAttribute('aria-pressed',String(!!side));
@@ -169,7 +184,7 @@ $('apply').onclick=()=>{try{load($('csv').value,$('prior').value,'Edited pool');
 $('file').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('CSV exceeds 100 KB.');load(await f.text(),'','Imported CSV')}catch(err){$('error').textContent=err.message}finally{e.target.value=''}};
 function download(name,v){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([v],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('download').onclick=()=>download('pools.csv',source);
-function brief(){return ['FIFTH MAP • '+$('source').textContent,'Minimum games: '+$('min').value,'Excluded: '+([...out].join(', ')||'none'),$('kicker').textContent+' • '+$('decision').textContent, info,selected?'Fixed ban, min games / home / away: '+sensitivity(pool,out,selected,+$('min').value).rows.map(x=>[x.level,x.home,x.away].join('/')).join(', '):'',...sides.map((s,i)=>s+' lineups: '+model.base[i]+' → '+(preview?.left[i]??model.base[i])),...pool.map((team,i)=>sides[i]+' after preview\n'+team.map((row,k)=>roles[k]+': '+(row.filter(x=>x.g>=+$('min').value&&!out.has(x.p)&&x.p!==selected).map(x=>x.p+' ('+x.g+')').join(', ')||'none')).join('\n')),$('pairs').textContent,$('clash').textContent,'No win probability inferred.'].join('\n')}
+function brief(){return ['FIFTH MAP • '+$('source').textContent,'Minimum games: '+$('min').value,'Excluded: '+([...out].join(', ')||'none'),$('kicker').textContent+' • '+$('decision').textContent, info,selected?'Fixed ban, min games / home / away: '+sensitivity(pool,out,selected,+$('min').value).rows.map(x=>[x.level,x.home,x.away].join('/')).join(', '):'',...sides.map((s,i)=>s+' lineups: '+model.base[i]+' → '+(preview?.left[i]??model.base[i])),...pool.map((team,i)=>sides[i]+' after preview\n'+team.map((row,k)=>roles[k]+': '+(row.filter(x=>x.g>=+$('min').value&&!out.has(x.p)&&x.p!==selected).map(x=>x.p+' ('+x.g+')').join(', ')||'none')).join('\n')),$('pairs').textContent,$('clash').textContent,...recordAudit(pool[1],out,1,selected).rows.slice(0,3).map(a=>'Role observation: '+a.role+' '+a.p+' ('+a.g+' games); removing just this record eliminates '+a.loss+' lineups at minimum one.'),'No win probability inferred.'].join('\n')}
 $('save').onclick=()=>download('coach-brief.txt',brief());
 $('reset').onclick();
 </script></body></html>

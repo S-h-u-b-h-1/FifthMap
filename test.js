@@ -58,3 +58,20 @@ let teams=Array.from({length:2},(_,i)=>Array.from({length:5},(_,j)=>[{p:j?'p'+i+
 let clash=joint(teams,new Set(),1);assert.equal(clash.product,1);assert.equal(clash.pairs,0);assert.deepEqual(clash.bottleneck.picks,['shared']);
 nodes.reset.onclick();assert.match(run('brief()'),/Legal pairs/);
 console.log('350 randomized joint-lineup comparisons, one impossible pair and report passed.',joint(p,new Set(),2,'Tide'));
+const {recordAudit}=require('./engine');
+let auditTrials=0;
+for(let t=0;t<120;t++){
+ const team=Array.from({length:5},()=>Array.from({length:7},(_,j)=>({p:String(j),g:1+Math.floor(rand()*3)})).filter(()=>rand()<.55));
+ const min=1+Math.floor(rand()*3),out=new Set([String(t%7)]);
+ const a=recordAudit(team,out,min,'6'),excluded=new Set([...out,'6']);
+ assert.equal(a.baseline,brute(team,excluded,min));
+ for(const row of a.rows){
+  const altered=team.map((r,j)=>['Top','Jungle','Mid','Bot','Support'][j]===row.role?r.filter(x=>x.p!==row.p):r);
+  assert.equal(row.after,brute(altered,excluded,min));
+  assert.equal(row.after+row.loss,a.baseline);auditTrials++;
+ }
+}
+nodes.demo.onclick();
+assert.match(nodes.stress.innerHTML,/Most consequential Away records/);
+assert.match(run('brief()'),/Role observation:/);
+console.log('PASS:',auditTrials,'role-specific leave-one-out checks against exhaustive enumeration.');
